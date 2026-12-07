@@ -5,29 +5,27 @@
 
 **India's Full-Stack Hyperlocal Service Discovery & Booking Marketplace**
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Visit_App-2563EB?style=for-the-badge)](https://your-locallink-frontend-url.vercel.app)
-[![API Docs](https://img.shields.io/badge/📘_API_Docs-Swagger_UI-172B4D?style=for-the-badge)](https://your-locallink-api-url.up.railway.app/api/v1/docs)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Visit_App-2563EB?style=for-the-badge)](https://locallink-marketplace.netlify.app)
+[![API Docs](https://img.shields.io/badge/📘_API_Docs-Swagger_UI-172B4D?style=for-the-badge)](https://locallink-marketplace.netlify.app/api/v1/docs)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](./docker-compose.yml)
 
-[Explore Live Demo](https://your-locallink-frontend-url.vercel.app) • [API Swagger Docs](https://your-locallink-api-url.up.railway.app/api/v1/docs) • [Architecture](./docs/architecture.md) • [Deployment Guide](./docs/deployment.md)
+[Explore Live Demo](https://locallink-marketplace.netlify.app) • [API Swagger Docs](https://locallink-marketplace.netlify.app/api/v1/docs) • [Architecture](./docs/architecture.md) • [Deployment Guide](./docs/deployment.md)
 
 </div>
 
 ---
 
-## 🌐 Live Deployed Demo *(Update Links After Hosting)*
-
-> **Note:** Replace the placeholder URLs below with your live Vercel / Netlify / Railway URLs after deploying.
+## 🌐 Live Deployed Demo
 
 | Service | URL | Status |
 | :--- | :--- | :--- |
-| **Frontend Marketplace** | [`https://your-locallink-frontend-url.vercel.app`](https://your-locallink-frontend-url.vercel.app) | 🔗 Replace with live URL |
-| **Backend REST API** | [`https://your-locallink-api-url.up.railway.app/api/v1`](https://your-locallink-api-url.up.railway.app/api/v1) | 🔗 Replace with live URL |
-| **Swagger OpenAPI Docs** | [`https://your-locallink-api-url.up.railway.app/api/v1/docs`](https://your-locallink-api-url.up.railway.app/api/v1/docs) | 🔗 Replace with live URL |
+| **Frontend Marketplace** | [`https://locallink-marketplace.netlify.app`](https://locallink-marketplace.netlify.app) | 🟢 Live (Netlify) |
+| **Backend REST API** | [`https://locallink-marketplace.netlify.app/api/v1`](https://locallink-marketplace.netlify.app/api/v1) | 🟢 Live (Netlify Functions + Supabase) |
+| **Swagger OpenAPI Docs** | [`https://locallink-marketplace.netlify.app/api/v1/docs`](https://locallink-marketplace.netlify.app/api/v1/docs) | 🟢 Live |
 
 ---
 
