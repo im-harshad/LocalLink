@@ -75,11 +75,15 @@ export function createApp() {
       });
     } catch (err) {
       const errCode = (err as { code?: string; name?: string })?.code || (err as Error)?.name || 'DB_ERROR';
-      console.error('Healthcheck DB error:', errCode, (err as Error)?.message);
+      const safeDetail = ((err as Error)?.message ?? '')
+        .replace(/(postgresql|postgres|mysql):\/\/[^@\s]+@/gi, '$1://***@')
+        .slice(0, 300);
+      console.error('Healthcheck DB error:', errCode, safeDetail);
       return res.status(503).json({
         success: false,
         status: 'unhealthy',
         code: errCode,
+        detail: safeDetail,
         message: 'Database connection unavailable',
       });
     }
