@@ -73,10 +73,13 @@ export function createApp() {
         timestamp: new Date().toISOString(),
         environment: env.NODE_ENV,
       });
-    } catch {
+    } catch (err) {
+      const errCode = (err as { code?: string; name?: string })?.code || (err as Error)?.name || 'DB_ERROR';
+      console.error('Healthcheck DB error:', errCode, (err as Error)?.message);
       return res.status(503).json({
         success: false,
         status: 'unhealthy',
+        code: errCode,
         message: 'Database connection unavailable',
       });
     }
