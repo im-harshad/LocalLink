@@ -1,6 +1,17 @@
 [build]
-  command = "npm run build --workspace=packages/shared && npm run build --workspace=apps/frontend"
+  command = "npm run build --workspace=packages/shared && npx prisma generate --schema=apps/backend/prisma/schema.postgres.prisma && npm run build --workspace=apps/frontend"
   publish = "apps/frontend/dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["@prisma/client", "argon2"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"

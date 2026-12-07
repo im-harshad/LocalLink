@@ -46,9 +46,10 @@ export async function saveUploadedFile(
 
   const ext = sanitizeExtension(file.mimetype);
   const safeName = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${ext}`;
+  const rootDir = process.env.NETLIFY ? '/tmp/locallink' : process.cwd();
   const baseDir = options.isPrivate
-    ? path.resolve(process.cwd(), env.PRIVATE_DOCS_DIR)
-    : path.resolve(process.cwd(), env.UPLOAD_DIR);
+    ? path.resolve(rootDir, env.PRIVATE_DOCS_DIR)
+    : path.resolve(rootDir, env.UPLOAD_DIR);
 
   const targetDir = path.join(baseDir, options.folder);
   await fs.mkdir(targetDir, { recursive: true });

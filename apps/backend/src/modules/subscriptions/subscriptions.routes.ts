@@ -24,10 +24,14 @@ subscriptionsRouter.get('/plans', async (_req, res, next) => {
     });
     const formatted = plans.map((p) => {
       let features: string[] = [];
-      try {
-        features = JSON.parse(p.features) as string[];
-      } catch {
-        features = [];
+      if (Array.isArray(p.features)) {
+        features = p.features as string[];
+      } else if (typeof p.features === 'string') {
+        try {
+          features = JSON.parse(p.features) as string[];
+        } catch {
+          features = [];
+        }
       }
       return { ...p, features };
     });
