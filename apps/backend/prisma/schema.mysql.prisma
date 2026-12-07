@@ -1,0 +1,747 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum VerificationStatus {
+  UNSUBMITTED
+  PENDING
+  INFO_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum PriceType {
+  FIXED
+  HOURLY
+  STARTING_AT
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  SUBSCRIPTION
+  FEATURED_LISTING
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum ComplaintCategory {
+  SERVICE_QUALITY
+  BEHAVIOR
+  PAYMENT
+  SAFETY
+  SPAM
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model User {
+  id                  String        @id @default(cuid())
+  email               String        @unique
+  phone               String        @unique
+  passwordHash        String
+  fullName            String
+  avatarUrl           String?
+  role                UserRole      @default(CUSTOMER)
+  accountStatus       AccountStatus @default(ACTIVE)
+  emailVerified       Boolean       @default(false)
+  emailVerifiedAt     DateTime?
+  failedLoginAttempts Int           @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  deletedAt           DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  customerProfile         CustomerProfile?
+  providerProfile         ProviderProfile?
+  refreshTokens           RefreshToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  addresses               Address[]
+  bookingsAsCustomer      Booking[]                 @relation("CustomerBookings")
+  reviewsWritten          Review[]                  @relation("CustomerReviews")
+  reviewReports           ReviewReport[]
+  favourites              Favourite[]
+  conversations           ConversationParticipant[]
+  messagesSent            Message[]
+  notifications           Notification[]
+  complaintsFiled         Complaint[]               @relation("ComplaintsFiled")
+  complaintsAgainst       Complaint[]               @relation("ComplaintsAgainst")
+  complaintNotes          ComplaintNote[]
+  suspensions             AccountSuspension[]       @relation("SuspendedUser")
+  suspensionsIssued       AccountSuspension[]       @relation("SuspendedByAdmin")
+  adminAuditLogs          AdminAuditLog[]
+  payments                Payment[]
+
+  @@index([role, accountStatus])
+  @@index([email])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CustomerProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  preferredCity      String   @default("Dombivli")
+  preferredLocality  String?
+  preferredPincode   String?
+  emailNotifications Boolean  @default(true)
+  smsNotifications   Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ProviderProfile {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  businessName       String
+  slug               String             @unique
+  tagline            String?
+  bio                String             @db.Text
+  experienceYears    Int                @default(0)
+  primaryCategoryId  String
+  city               String
+  locality           String
+  pincode            String
+  serviceRadiusKm    Int                @default(10)
+  verificationStatus VerificationStatus @default(UNSUBMITTED)
+  isVerified         Boolean            @default(false)
+  verifiedAt         DateTime?
+  averageRating      Decimal            @default(0) @db.Decimal(3, 2)
+  totalReviews       Int                @default(0)
+  totalBookings      Int                @default(0)
+  portfolioImages    Json?
+  isFeatured         Boolean            @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryCategory  Category              @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  verifications    ProviderVerification[]
+  services         Service[]
+  serviceAreas     ProviderServiceArea[]
+  availabilities   Availability[]
+  bookings         Booking[]             @relation("ProviderBookings")
+  reviews          Review[]              @relation("ProviderReviews")
+  favouritedBy     Favourite[]
+  subscriptions    Subscription[]
+  featuredListings FeaturedListing[]
+
+  @@index([city, locality, pincode])
+  @@index([verificationStatus, isVerified])
+  @@index([primaryCategoryId])
+  @@index([averageRating])
+}
+
+model ProviderVerification {
+  id           String             @id @default(cuid())
+  providerId   String
+  status       VerificationStatus @default(PENDING)
+  adminId      String?
+  feedback     String?            @db.Text
+  submittedAt  DateTime           @default(now())
+  reviewedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  provider  ProviderProfile        @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  documents VerificationDocument[]
+
+  @@index([providerId, status])
+}
+
+model VerificationDocument {
+  id             String   @id @default(cuid())
+  verificationId String
+  documentType   String
+  originalName   String
+  storageKey     String
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime @default(now())
+
+  verification ProviderVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
+  @@index([verificationId])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  icon        String    @default("Briefcase")
+  description String?   @db.Text
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  primaryProviders ProviderProfile[] @relation("PrimaryCategory")
+  services         Service[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Service {
+  id              String    @id @default(cuid())
+  providerId      String
+  categoryId      String
+  title           String
+  slug            String
+  description     String    @db.Text
+  priceInr        Decimal   @db.Decimal(10, 2)
+  priceType       PriceType @default(FIXED)
+  durationMinutes Int       @default(60)
+  isActive        Boolean   @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  category Category        @relation(fields: [categoryId], references: [id])
+  images   ServiceImage[]
+  bookings Booking[]
+
+  @@unique([providerId, slug])
+  @@index([categoryId, isActive])
+  @@index([priceInr])
+}
+
+model ServiceImage {
+  id        String   @id @default(cuid())
+  serviceId String
+  url       String
+  altText   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  line1     String
+  line2     String?
+  locality  String
+  city      String
+  state     String   @default("Maharashtra")
+  pincode   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@index([userId])
+  @@index([city, pincode])
+}
+
+model ProviderServiceArea {
+  id         String   @id @default(cuid())
+  providerId String
+  city       String
+  locality   String
+  pincode    String
+  createdAt  DateTime @default(now())
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, pincode, locality])
+  @@index([city, locality, pincode])
+}
+
+model Availability {
+  id          String   @id @default(cuid())
+  providerId  String
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, dayOfWeek])
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  bookingReference String        @unique
+  customerId       String
+  providerId       String
+  serviceId        String
+  addressId        String
+  scheduledDate    DateTime      @db.Date
+  scheduledStart   String
+  scheduledEnd     String
+  status           BookingStatus @default(PENDING)
+  priceSnapshotInr Decimal       @db.Decimal(10, 2)
+  notes            String?       @db.Text
+  cancellationNote String?       @db.Text
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  customer      User                   @relation("CustomerBookings", fields: [customerId], references: [id])
+  provider      ProviderProfile        @relation("ProviderBookings", fields: [providerId], references: [id])
+  service       Service                @relation(fields: [serviceId], references: [id])
+  address       Address                @relation(fields: [addressId], references: [id])
+  statusHistory BookingStatusHistory[]
+  review        Review?
+  conversation  Conversation?
+  complaints    Complaint[]
+
+  @@index([customerId, status])
+  @@index([providerId, scheduledDate, status])
+  @@index([bookingReference])
+}
+
+model BookingStatusHistory {
+  id         String        @id @default(cuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  changedBy  String
+  reason     String?       @db.Text
+  createdAt  DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+model Review {
+  id               String    @id @default(cuid())
+  bookingId        String    @unique
+  customerId       String
+  providerId       String
+  rating           Int
+  comment          String    @db.Text
+  isRemoved        Boolean   @default(false)
+  moderationReason String?   @db.Text
+  moderatedBy      String?
+  moderatedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  booking  Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customer User           @relation("CustomerReviews", fields: [customerId], references: [id])
+  provider ProviderProfile @relation("ProviderReviews", fields: [providerId], references: [id])
+  reports  ReviewReport[]
+
+  @@index([providerId, isRemoved])
+  @@index([customerId])
+}
+
+model ReviewReport {
+  id         String   @id @default(cuid())
+  reviewId   String
+  reporterId String
+  reason     String   @db.Text
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User   @relation(fields: [reporterId], references: [id])
+
+  @@unique([reviewId, reporterId])
+}
+
+model Favourite {
+  id         String   @id @default(cuid())
+  customerId String
+  providerId String
+  createdAt  DateTime @default(now())
+
+  customer User            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, providerId])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  bookingId String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking      Booking?                  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages     Message[]
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String    @db.Text
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String    @db.Text
+  linkUrl   String?
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model SubscriptionPlan {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  name             String
+  description      String   @db.Text
+  monthlyPriceInr  Decimal  @db.Decimal(10, 2)
+  yearlyPriceInr   Decimal  @db.Decimal(10, 2)
+  maxServices      Int      @default(3)
+  maxServiceAreas  Int      @default(2)
+  analyticsAccess  Boolean  @default(false)
+  prioritySupport  Boolean  @default(false)
+  featuredEligible Boolean  @default(false)
+  premiumBadge     Boolean  @default(false)
+  visibilityBoost  Int      @default(0)
+  features         Json
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  providerId        String
+  planId            String
+  status            SubscriptionStatus @default(PENDING)
+  billingCycle      BillingCycle       @default(MONTHLY)
+  startDate         DateTime?
+  endDate           DateTime?
+  cancelledAt       DateTime?
+  autoRenew         Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  provider ProviderProfile       @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan      @relation(fields: [planId], references: [id])
+  history  SubscriptionHistory[]
+  payments Payment[]
+
+  @@index([providerId, status])
+  @@index([endDate, status])
+}
+
+model SubscriptionHistory {
+  id             String             @id @default(cuid())
+  subscriptionId String
+  fromStatus     SubscriptionStatus?
+  toStatus       SubscriptionStatus
+  note           String?            @db.Text
+  createdAt      DateTime           @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+}
+
+model Payment {
+  id                String         @id @default(cuid())
+  userId            String
+  subscriptionId    String?
+  featuredListingId String?
+  purpose           PaymentPurpose @default(SUBSCRIPTION)
+  amountInr         Decimal        @db.Decimal(10, 2)
+  discountInr       Decimal        @default(0) @db.Decimal(10, 2)
+  finalAmountInr    Decimal        @db.Decimal(10, 2)
+  currency          String         @default("INR")
+  gateway           String         @default("simulator")
+  gatewayOrderId    String         @unique
+  gatewayPaymentId  String?        @unique
+  gatewaySignature  String?
+  status            PaymentStatus  @default(CREATED)
+  receiptNumber     String         @unique
+  failureReason     String?        @db.Text
+  metadata          Json?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id])
+  subscription    Subscription?     @relation(fields: [subscriptionId], references: [id])
+  featuredListing FeaturedListing?  @relation(fields: [featuredListingId], references: [id])
+  refunds         Refund[]
+  redemptions     CouponRedemption[]
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model Refund {
+  id              String   @id @default(cuid())
+  paymentId       String
+  amountInr       Decimal  @db.Decimal(10, 2)
+  reason          String   @db.Text
+  gatewayRefundId String?  @unique
+  status          String   @default("PROCESSED")
+  processedBy     String
+  createdAt       DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+model Coupon {
+  id                String       @id @default(cuid())
+  code              String       @unique
+  description       String?      @db.Text
+  discountType      DiscountType
+  discountValue     Decimal      @db.Decimal(10, 2)
+  maxDiscountInr    Decimal?     @db.Decimal(10, 2)
+  usageLimit        Int?
+  usedCount         Int          @default(0)
+  startsAt          DateTime
+  expiresAt         DateTime
+  eligiblePlanCodes Json?
+  isActive          Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  redemptions CouponRedemption[]
+
+  @@index([code, isActive])
+}
+
+model CouponRedemption {
+  id          String   @id @default(cuid())
+  couponId    String
+  userId      String
+  paymentId   String
+  discountInr Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+}
+
+model FeaturedListing {
+  id         String   @id @default(cuid())
+  providerId String
+  title      String
+  slotName   String   @default("HOMEPAGE_SPOTLIGHT")
+  priceInr   Decimal  @db.Decimal(10, 2)
+  startsAt   DateTime
+  endsAt     DateTime
+  isApproved Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([isActive, isApproved, startsAt, endsAt])
+}
+
+model Complaint {
+  id                String            @id @default(cuid())
+  complaintNumber   String            @unique
+  filedById         String
+  reportedUserId    String?
+  bookingId         String?
+  category          ComplaintCategory @default(OTHER)
+  subject           String
+  description       String            @db.Text
+  status            ComplaintStatus   @default(OPEN)
+  resolutionSummary String?           @db.Text
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  filedBy      User            @relation("ComplaintsFiled", fields: [filedById], references: [id])
+  reportedUser User?           @relation("ComplaintsAgainst", fields: [reportedUserId], references: [id])
+  booking      Booking?        @relation(fields: [bookingId], references: [id])
+  notes        ComplaintNote[]
+
+  @@index([status, createdAt])
+}
+
+model ComplaintNote {
+  id          String   @id @default(cuid())
+  complaintId String
+  authorId    String
+  note        String   @db.Text
+  isInternal  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id])
+
+  @@index([complaintId])
+}
+
+model AccountSuspension {
+  id        String        @id @default(cuid())
+  userId    String
+  adminId   String
+  action    AccountStatus
+  reason    String        @db.Text
+  expiresAt DateTime?
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+
+  user  User @relation("SuspendedUser", fields: [userId], references: [id], onDelete: Cascade)
+  admin User @relation("SuspendedByAdmin", fields: [adminId], references: [id])
+
+  @@index([userId, isActive])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([adminId, createdAt])
+  @@index([entityType, entityId])
+}

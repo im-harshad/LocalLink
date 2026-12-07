@@ -1,0 +1,43 @@
+{
+  "info": {
+    "name": "LocalLink Marketplace API v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Locations",
+      "request": { "method": "GET", "url": "{{baseUrl}}/locations" }
+    },
+    {
+      "name": "Categories",
+      "request": { "method": "GET", "url": "{{baseUrl}}/categories" }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"customer@locallink.demo\",\"password\":\"LocalLink@123\"}"
+        }
+      }
+    },
+    {
+      "name": "Search Providers",
+      "request": { "method": "GET", "url": "{{baseUrl}}/providers?city=Dombivli&verifiedOnly=true" }
+    },
+    {
+      "name": "Subscription Plans",
+      "request": { "method": "GET", "url": "{{baseUrl}}/subscriptions/plans" }
+    }
+  ]
+}
